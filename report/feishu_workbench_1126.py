@@ -18,6 +18,7 @@ import requests
 from PIL import Image
 
 from feishu_inspect import BASE, check, get_json, get_tenant_token, load_credentials
+from report_tables import robust_table, winners_table
 
 DOC = "Fvdld3xEGo0UY9xfKszcxU6HnGc"
 HEADING = "26.12.2"
@@ -83,20 +84,9 @@ T_RUBRIC = [
     ["Robustness", "4-bit phase, placement error, k drift, element variants"],
 ]
 
-T_ROBUST = [
-    ["Candidate", "4-bit phase", "Mechanical", "k drift", "Element", "Worst"],
-    ["3-board triple", "−0.94", "−0.14", "−0.68", "+0.21 dB", "−0.14 dB"],
-    ["2-board pair", "+0.39", "+0.75", "+0.30", "+1.41 dB", "+1.41 dB"],
-    ["V 135°", "not run", "not run", "not run", "+0.35 dB", "+0.35 dB"],
-]
+T_ROBUST = robust_table()
 
-T_WINNERS = [
-    ["Rank", "Layout", "Boards", "Span", "SL_cmd", "SL_diag", "SRANGE₀", "DI0"],
-    ["1", "triple 18.50 / 14.75 / 10.50 / 5.25", "3", "506 mm",
-     "−0.46", "−0.86", "35°", "41.4 dB"],
-    ["2", "pair 16.00 / 5.25", "2", "331 mm", "+0.31", "−0.18", "34°", "39.7 dB"],
-    ["3", "V 135° / y 5.25 mm", "2", "301 mm", "−0.30", "−0.61", "31°", "36.6 dB"],
-]
+T_WINNERS = winners_table()
 
 T_MIC = [
     ["Layout", "Level at 2 m, re coherent bound", "Emitter path spread"],
@@ -183,6 +173,13 @@ def items() -> list[tuple]:
          "Amplitude cut, measured vs isotropic."),
         ("h3", "4.5 Robustness"),
         ("table", T_ROBUST),
+        ("bullet", "Element robustness uses the same common variants for the "
+                   "pair and the V. The coplanar fronts also include a signed "
+                   "left/right (asym) azimuth model, which the V boards do "
+                   "not define; on the pair that case is +1.38 dB versus "
+                   "+0.92 dB for its worst common variant, so compare the V "
+                   "with the common-variant column and attribute the "
+                   "remainder to geometry only with that caveat."),
         ("h3", "4.6 Winners"),
         ("img", fig("report/winners.png"),
          "All three families on the same metrics; circles mark the picks."),

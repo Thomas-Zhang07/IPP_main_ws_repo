@@ -158,6 +158,12 @@ def write_report(rows_2, rows_3, leaders, path: Path, references=None) -> None:
         "remains the top-3 exact-solver check from the design.",
         "- Mirror-equivalent 3-board layouts can appear separately; with the "
         "axisymmetric mean element they are physically identical.",
+        "- Element-robustness variants: the coplanar fronts include a signed "
+        "left/right ``asym`` azimuth model; the V envelope uses the common "
+        "variants (mean/left/right/wide). On the pair the asym case is "
+        "+1.38 dB versus +0.92 dB for its worst common variant, so compare "
+        "V and pair on the common variants and do not attribute the whole "
+        "difference to geometry.",
         "- Element digitization uncertainty is ±1 dB (main lobe) to ±2–3 dB "
         "(50–60° skirt); sub-1 dB front ordering is not significant.",
         "",

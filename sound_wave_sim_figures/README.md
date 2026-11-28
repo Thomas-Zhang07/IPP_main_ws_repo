@@ -210,11 +210,13 @@ broadside and the strongest sidelobe are sampled exactly, so the coarse search
 grid cannot alias narrow lobes.
 
 Best: **135° with a 5.25 mm hinge offset** — SL_cmd −0.30 dB, SL_diag −0.61,
-SRANGE₀ 31°, DI0 36.6 dB; element envelope +0.35 dB. The coplanar leader is
-`+0.31 / −0.18, 34°, 39.7` (element envelope +1.4). The V is more robust to
-the element's asymmetry but ~3 dB lower gain and 3° shorter range. Without the
-y offset the unnulled y grating caps the range at 24°. `DI0` is on-axis
-forward-hemisphere directivity, not peak DI where the command is buried.
+SRANGE₀ **26°**, DI0 36.6 dB; common-variant element envelope +0.35 dB. The
+coplanar leader is `+0.31 / −0.18, 34°, 39.7` with a +1.4 dB envelope that
+includes the coplanar-only asym model. Compare the common variants: the V is
+about 0.6 dB lower on the worst sidelobe but ~3 dB lower gain and 8° shorter
+range. Without the y offset the unnulled y grating caps the range at 24°.
+`DI0` is on-axis forward-hemisphere directivity, not peak DI where the command
+is buried.
 
 ### Galleries
 

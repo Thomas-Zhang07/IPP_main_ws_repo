@@ -27,6 +27,20 @@ OUT = ROOT / "data" / "search2"
 TOP = 3
 DU = 0.008
 STEP = 0.008
+# The V 135 deg range fails its own 0 dB criterion at 27 deg on this grid;
+# the coarser 0.02 grid reported 31 deg. Record the fine-grid bound.
+SRANGE_DU = 0.004
+
+
+def _score_inputs(comp, sr, di):
+    """Every term the provisional score reads, including SL_near."""
+    return {
+        "SL_cmd": comp["SL_cmd"],
+        "SL_near": comp["SL_near"],
+        "SL_diag": comp["SL_diag"],
+        "SRANGE_0dB": sr[0.0],
+        "DI0": di,
+    }
 
 
 def _row(family, key, boards, span_mm, depth_mm, fn, elem_env=None,
@@ -34,7 +48,7 @@ def _row(family, key, boards, span_mm, depth_mm, fn, elem_env=None,
     dirs, _, _, _ = model.direction_grid(DU)
     comp = metrics.score_states_fn(fn, dirs, search.REFINE_STATES,
                                    exact=True, step=STEP)
-    sr = metrics.srange_fn(fn, search.AZIMUTHS, step_deg=1.0, du=0.02,
+    sr = metrics.srange_fn(fn, search.AZIMUTHS, step_deg=1.0, du=SRANGE_DU,
                            exact=True)
     di = metrics.di0_fn(fn, fine=True)
     row = {"family": family, "key": key, "boards": boards,
@@ -43,8 +57,7 @@ def _row(family, key, boards, span_mm, depth_mm, fn, elem_env=None,
            "SRANGE_0dB": sr[0.0], "SRANGE_-3dB": sr[-3.0], "DI0": di,
            "element_env": "" if elem_env is None else elem_env,
            "shortlist": report.provisional_score(
-               {"SL_cmd": comp["SL_cmd"], "SL_diag": comp["SL_diag"],
-                "SRANGE_0dB": sr[0.0], "DI0": di})}
+               _score_inputs(comp, sr, di))}
     row.update(extra or {})
     return row
 

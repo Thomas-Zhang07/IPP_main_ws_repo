@@ -73,7 +73,9 @@ def _element(cos_beta, variant):
     if variant == "wide":
         return 10.0 ** (transducer.level_db(
             np.minimum(theta * 81.0 / 92.0, 180.0)) / 20.0)
-    raise ValueError(f"unsupported variant for V boards: {variant}")
+    raise ValueError(
+        f"unsupported variant for V boards: {variant} (asym is coplanar-only)"
+    )
 
 
 def field_v(layout, dirs, u0, v0=0.0, variant="mean"):
@@ -125,6 +127,11 @@ def evaluate(included_deg, offset_y_m, states, dirs, srange_du=0.02,
     return row
 
 
+# The coplanar front adds a signed left/right "asym" variant.  The V boards
+# have no single azimuthal mounting axis for that model (``_element`` rejects
+# it), so the envelope below uses only the common variants.  Compare V and
+# coplanar rows like-for-like on these, and report the coplanar-only asym
+# case separately.
 VARIANTS = ("mean", "left", "right", "wide")
 
 

@@ -105,13 +105,27 @@ def encode(level):
         np.rint((np.clip(db, -50, 1) + 50) * 5).astype("u1")).decode()
 
 
+CONCAVE_KEYS = frozenset({"06_concave3", "07_concave3"})
+
+
+def phase_law_for(layout_key: str) -> str:
+    """Drive law per layout: the concave study uses the projected ramp.
+
+    The viewer calls this layout ``06_concave3``; the steering study calls
+    the same geometry ``07_concave3``.
+    """
+    return "projected_xy" if layout_key in CONCAVE_KEYS else "xyz"
+
+
 def scene(layout, title, details, dirs):
     pos, normals = layout.positions, layout.normals
     origin = np.zeros(3)
     if np.ptp(pos[:, 2]) == 0:
         origin = (pos.min(axis=0) + pos.max(axis=0)) / 2
     u = np.sin(np.radians(COMMANDS))
-    far = S._patterns(layout, dirs, u, np.zeros_like(u), S.ELEMENTS)
+    phase_law = phase_law_for(layout.key)
+    far = S._patterns(layout, dirs, u, np.zeros_like(u), S.ELEMENTS,
+                      phase_law=phase_law)
     states = {}
     for j, steer in enumerate(COMMANDS):
         for kind in S.ELEMENTS:
@@ -120,7 +134,10 @@ def scene(layout, title, details, dirs):
     k0 = np.array([[u[j], 0.0, np.cos(np.radians(COMMANDS[j]))]
                    for j in range(len(COMMANDS))])
     for j, steer in enumerate(COMMANDS):
-        weights = np.exp(-1j * C.WAVE_NUMBER * (pos @ k0[j]))
+        k_dir = k0[j].copy()
+        if phase_law == "projected_xy":
+            k_dir[2] = 0.0
+        weights = np.exp(-1j * C.WAVE_NUMBER * (pos @ k_dir))
         for kind in S.ELEMENTS:
             fn = transducer.amplitude if kind == "measured" else np.ones_like
             near = field.near_field_points(pos, normals, weights,

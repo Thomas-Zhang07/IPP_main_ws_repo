@@ -6,12 +6,13 @@ the existing one, so nothing is lost if the build fails; the old heading is
 removed afterwards with `--drop-old`.
 
     python feishu_section2_pairs.py --dry-run
-    python feishu_section2_pairs.py --build
-    python feishu_section2_pairs.py --drop-old
+    python feishu_section2_pairs.py --build --receipt build.json
+    python feishu_section2_pairs.py --drop-old --receipt build.json
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -74,6 +75,10 @@ def main() -> None:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--drop-old", action="store_true")
+    ap.add_argument(
+        "--receipt",
+        help="local JSON receipt written by --build; required by --drop-old",
+    )
     args = ap.parse_args()
 
     if args.dry_run:
@@ -121,18 +126,48 @@ def main() -> None:
     olds = [b for b in root_kids if b["block_type"] == 4
             and text_of(b) == TITLE]
     if args.drop_old:
+        if not args.receipt:
+            sys.exit("--drop-old needs --receipt from a completed --build; "
+                     "refusing to delete anything.")
+        try:
+            receipt = json.loads(
+                Path(args.receipt).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            sys.exit(f"cannot read receipt {args.receipt}: {error}")
+        if receipt.get("doc") != DOC:
+            sys.exit("receipt is for a different document; refusing.")
         if len(olds) != 2:
             sys.exit(f"expected two '{TITLE}' headings, found {len(olds)}")
-        old_index = root_kids.index(olds[-1])
-        n = len([b for b in blocks if b.get("parent_id") == olds[-1]["block_id"]])
-        print(f"deleting old heading {olds[-1]['block_id']} at index "
-              f"{old_index} with {n} children")
+        replacement = next(
+            (b for b in olds if b["block_id"] == receipt.get("replacement")),
+            None,
+        )
+        if replacement is None:
+            sys.exit("receipt's replacement heading is not present; refusing.")
+        replacement_kids = [
+            b for b in blocks
+            if b.get("parent_id") == replacement["block_id"]
+        ]
+        expected = int(receipt.get("children", -1))
+        if not replacement_kids or len(replacement_kids) != expected:
+            sys.exit(
+                f"replacement has {len(replacement_kids)} children, receipt "
+                f"says {expected}; refusing."
+            )
+        original = next(
+            b for b in olds if b["block_id"] != replacement["block_id"])
+        old_index = root_kids.index(original)
+        print(f"deleting original heading {original['block_id']} at index "
+              f"{old_index} after verifying {len(replacement_kids)} "
+              "replacement children")
         r = session.delete(
             f"{BASE}/docx/v1/documents/{DOC}/blocks/{ROOT}/children/"
             f"batch_delete",
             json={"start_index": old_index, "end_index": old_index + 1},
             timeout=60).json()
         print("code", r.get("code"), r.get("msg"))
+        if r.get("code") == 0:
+            Path(args.receipt).unlink(missing_ok=True)
         return
     if not args.build:
         sys.exit("pass --build or --drop-old (or --dry-run)")
@@ -248,6 +283,13 @@ def main() -> None:
         time.sleep(0.3)
 
     print("done. new §2 blocks:", pos)
+    if args.receipt:
+        Path(args.receipt).write_text(json.dumps({
+            "doc": DOC,
+            "replacement": parent,
+            "children": pos,
+        }, indent=2), encoding="utf-8")
+        print("receipt", args.receipt)
 
 
 if __name__ == "__main__":

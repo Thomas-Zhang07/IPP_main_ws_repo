@@ -9,13 +9,22 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "sim"))
 
-from optimum_search import gallery as G, model as M, report as P
+from optimum_search import gallery as G, model as M, report as P, rescore
 import numpy as np
 import pytest
 
 ROWS = [{"key": "pair_15.750_2.625", "n_boards": 2, "span_mm": 331.0,
          "SL_cmd": -13.0, "SL_diag": -3.0, "DI0": 38.5, "SL_clean": -13.0,
          "SL_near": -13.0, "SRANGE_0dB": 24.0, "SRANGE_-3dB": 20.0}]
+
+
+def test_shortlist_includes_near_term():
+    comp = {"SL_cmd": -1.0, "SL_near": -12.0, "SL_diag": -2.0}
+    inputs = rescore._score_inputs(comp, {0.0: 30.0}, 40.0)
+    assert inputs["SL_near"] == -12.0
+    assert P.provisional_score(inputs) == pytest.approx(
+        -1.0 + 0.5 * -12.0 + 0.3 * -2.0
+    )
 
 
 def test_front_figure(tmp_path):
