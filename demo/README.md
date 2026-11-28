@@ -342,6 +342,27 @@ The optimizer changes only ON elements; it never re-enables a thinned element.
 `--dither-bins` is included for experiments but measured to raise the
 non-grating floor and cost main-lobe gain, so it is not recommended on its own.
 
+### Gated bursts
+
+`burst_sender.py` emits isolated, low-output bursts for bench and acoustic
+work. The documented firmware has no fast acoustic mute, so the host gates
+the latched `PhaseLine` banks:
+
+- `--gate swap` (default) primes both banks OFF, loads one ON frame, then
+  toggles with `0xFE, 0xFD` pairs (~0.5 ms per transition).
+- `--gate frame` alternates full ON and OFF frames (~67 ms minimum burst).
+
+The ON frame uses amplitude code 2 (width 1, about −14 dB) by default.
+Codes 0 and 15 are both full scale, and any width wider than code 2 requires
+`--allow-high-amplitude`. Timing is host-limited, and
+there is no dedicated electrical start strobe: use the first carrier edge
+after silence as the reference and verify it on the scope.
+
+```bash
+python burst_sender.py --dry-run --gate swap --dwell-ms 4 --repeats 3
+python burst_sender.py --port-a COM7 --port-b COM6 --gate swap --dwell-ms 4
+```
+
 ## Notes and limitations
 
 - **Phase sign (hardware-verify):** focusing computes `−k·d` while plane-wave
@@ -431,9 +452,11 @@ directional_speaker.py         steering + beam shaping + comparison
 dual_directional_speaker.py    two-board steering/focus + combined report
 onoff.py, bit_pattern_onoff.py ON/OFF and pattern generators
 mode_control.py                mode command + phase frame
+burst_sender.py                gated low-output burst sender
 wire_probe.py                  wire-address probe for oscilloscope tests
 table_test.py                  phase-table checks
 table_fingerprint.py           phase-table fingerprint tool
+table_cancel_test.py           per-board phase-table cancellation diagnostic
 orbit_test.py                  orbit diagnostic
 tests/                         hardware-free pytest suite
 ```
