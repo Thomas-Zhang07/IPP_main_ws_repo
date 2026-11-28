@@ -173,6 +173,11 @@ automatically filters the unsafe values `150, 151, 192, 193, 200–203, 253`.
   On 2026-11-25 the peak was **trim 16** (1.88 / 2.72 / 4.40 Vpp at 127).
 - Keep the receiver still; only the phase changes. A hand-held receiver is
   usable for a sweep because the peak trim does not depend on position.
+- **Do not judge the inter-board phase at the driver pads.** The two boards
+  use different active phase tables (`boardsPrimary` vs `boardsSecondary`,
+  134/256 channels differ), so the same physical channel can be 180° apart
+  electrically while the acoustic outputs add. Judge it acoustically or at the
+  54.75° null.
 
 **LEDs (from the 11-12 build; verify):**
 
